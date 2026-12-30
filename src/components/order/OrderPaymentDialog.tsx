@@ -1,6 +1,6 @@
 
 "use client";
-
+import PaymentProofExample from "./PaymentProofExample";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import Image from "next/image";
@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 import {
     getPaymentQrcodeApi,
 } from "@/api/order";
-
+import { getPaymentStatusApi } from "@/api/payment";
 
 type PaymentOrder = {
     id: string;
@@ -58,6 +58,11 @@ export default function OrderPaymentDialog({
     const [qrcodeLoading, setQrcodeLoading] = useState(true);
     const [qrcodeError, setQrcodeError] = useState("");
     const [qrcodeRetry, setQrcodeRetry] = useState(0);
+    const [paymentPaused, setPaymentPaused] =
+        useState(false);
+
+    const [paymentVersion, setPaymentVersion] =
+        useState<number | null>(null);
     // ======================================
     // 支付步骤
     // ======================================
@@ -96,56 +101,235 @@ export default function OrderPaymentDialog({
         style: "currency",
         currency: order.currency,
     }).format(Number(order.payableAmount));
+
     useEffect(() => {
-        if (step !== "checkout") return;
+        if (step !== "checkout") {
+            setQrcode("");
+            return;
+        }
 
         let active = true;
 
-        async function loadQrcode() {
-            setQrcodeLoading(true);
-            setQrcodeError("");
+        let checking = false;
+
+        let currentVersion: number | null = null;
+
+        let currentQrcode = "";
+
+        // 清除旧二维码
+        function clearQrcode() {
+            currentQrcode = "";
+            currentVersion = null;
+
             setQrcode("");
+            setPaymentVersion(null);
+        }
+
+        // ======================================
+        // 检查商城支付状态
+        // ======================================
+
+        async function checkPayment() {
+            if (!active || checking) return;
+
+            checking = true;
 
             try {
-                const result = await getPaymentQrcodeApi(
-                    order.id,
-                );
+                const status =
+                    await getPaymentStatusApi();
 
-                if (!result.success || !result.qrcode) {
-                    throw new Error("获取支付二维码失败");
+                if (!active) return;
+
+                // 后台紧急停止收款
+                if (!status.enabled) {
+                    clearQrcode();
+
+                    setPaymentPaused(true);
+
+                    setQrcodeError(
+                        status.suspendReason ||
+                        "支付服务暂时关闭，请稍后再试",
+                    );
+
+                    return;
                 }
 
+                setPaymentPaused(false);
+
+                // 支付配置没有变化
+                // 不重复下载二维码
+                if (
+                    currentVersion === status.version &&
+                    currentQrcode
+                ) {
+                    setQrcodeError("");
+                    return;
+                }
+
+                // 配置发生变化
+                // 先清除旧二维码
+                clearQrcode();
+
+                setQrcodeLoading(true);
+
+                setQrcodeError("");
+
+                // 获取最新收款二维码
+                const result =
+                    await getPaymentQrcodeApi(
+                        order.id,
+                    );
+
+                if (!active) return;
+
+                if (
+                    !result.success ||
+                    !result.qrcode
+                ) {
+                    throw new Error(
+                        "获取支付二维码失败",
+                    );
+                }
+
+                // 校验订单归属信息和金额
                 if (
                     result.orderNo !== order.orderNo ||
                     Number(result.payableAmount) !==
                     Number(order.payableAmount) ||
                     result.currency !== order.currency
                 ) {
-                    throw new Error("订单信息已变化，请刷新订单");
-                }
-
-                if (active) {
-                    setQrcode(result.qrcode);
-                }
-            } catch (error) {
-                if (active) {
-                    setQrcodeError(
-                        error instanceof Error
-                            ? error.message
-                            : "获取支付二维码失败",
+                    throw new Error(
+                        "订单信息已变化，请刷新订单",
                     );
                 }
+
+                // 防止读取二维码期间
+                // 管理员修改了支付配置
+                if (
+                    result.version !== status.version
+                ) {
+                    throw new Error(
+                        "支付配置已更新，正在重新获取",
+                    );
+                }
+
+                // 显示前再次检查支付状态
+                const latest =
+                    await getPaymentStatusApi();
+
+                if (!active) return;
+
+                if (!latest.enabled) {
+                    clearQrcode();
+
+                    setPaymentPaused(true);
+
+                    setQrcodeError(
+                        latest.suspendReason ||
+                        "支付服务已暂停",
+                    );
+
+                    return;
+                }
+
+                if (
+                    latest.version !== result.version
+                ) {
+                    throw new Error(
+                        "支付配置已更新，正在重新获取",
+                    );
+                }
+
+                currentVersion = result.version;
+
+                currentQrcode = result.qrcode;
+
+                setPaymentVersion(result.version);
+
+                setQrcode(result.qrcode);
+
+                setQrcodeError("");
+
+                setPaymentPaused(false);
+            } catch (error) {
+                if (!active) return;
+
+                // 网络异常或支付配置异常
+                // 不继续显示之前的二维码
+                clearQrcode();
+
+                setPaymentPaused(true);
+
+                setQrcodeError(
+                    error instanceof Error
+                        ? error.message
+                        : "支付服务暂不可用，请稍后再试",
+                );
             } finally {
+                checking = false;
+
                 if (active) {
                     setQrcodeLoading(false);
                 }
             }
         }
 
-        loadQrcode();
+        // 初始化
+        clearQrcode();
 
+        setQrcodeLoading(true);
+
+        setQrcodeError("");
+
+        setPaymentPaused(false);
+
+        void checkPayment();
+
+        // 每 3 秒检查一次支付状态
+        const timer = window.setInterval(() => {
+            void checkPayment();
+        }, 3000);
+
+        // 浏览器重新获得焦点
+        function handleFocus() {
+            void checkPayment();
+        }
+
+        // 用户切换回商城页面
+        function handleVisibility() {
+            if (
+                document.visibilityState === "visible"
+            ) {
+                void checkPayment();
+            }
+        }
+
+        window.addEventListener(
+            "focus",
+            handleFocus,
+        );
+
+        document.addEventListener(
+            "visibilitychange",
+            handleVisibility,
+        );
+
+        // 关闭弹窗或进入付款凭证页面时
+        // 停止轮询
         return () => {
             active = false;
+
+            window.clearInterval(timer);
+
+            window.removeEventListener(
+                "focus",
+                handleFocus,
+            );
+
+            document.removeEventListener(
+                "visibilitychange",
+                handleVisibility,
+            );
         };
     }, [
         order.id,
@@ -155,6 +339,7 @@ export default function OrderPaymentDialog({
         step,
         qrcodeRetry,
     ]);
+
     // ======================================
     // 图片预览及资源释放
     // ======================================
@@ -347,13 +532,7 @@ export default function OrderPaymentDialog({
             return false;
         }
 
-        if (
-            !transactionNo.trim() ||
-            transactionNo.trim().length > 200
-        ) {
-            setError("请输入有效的支付平台交易流水号");
-            return false;
-        }
+
 
         if (!file) {
             setError("请上传付款截图");
@@ -383,7 +562,6 @@ export default function OrderPaymentDialog({
             const result = await submitPaymentProofApi(
                 order.id,
                 file,
-                transactionNo.trim(),
                 {
                     receiverName: receiverName.trim(),
 
@@ -444,7 +622,6 @@ export default function OrderPaymentDialog({
         receiverPhone.trim() &&
         receiverRegion.trim() &&
         receiverAddress.trim() &&
-        transactionNo.trim() &&
         file,
     );
 
@@ -676,6 +853,7 @@ export default function OrderPaymentDialog({
 
                                         <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
                                             {/* 当前二维码占位 */}
+
                                             <div className="flex h-full w-full items-center justify-center bg-white">
                                                 {qrcodeLoading ? (
                                                     <div className="flex flex-col items-center gap-3">
@@ -688,24 +866,39 @@ export default function OrderPaymentDialog({
                                                             正在获取支付二维码
                                                         </span>
                                                     </div>
-                                                ) : qrcodeError ? (
-                                                    <div className="flex flex-col items-center gap-2 p-2">
-                                                        <span className="text-center text-xs text-red-500">
-                                                            {qrcodeError}
-                                                        </span>
+                                                ) : paymentPaused || qrcodeError ? (
+                                                    <div className="flex flex-col items-center justify-center gap-2 px-3 text-center">
+                                                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+                                                            <ShieldCheck
+                                                                size={26}
+                                                                className="text-red-500"
+                                                            />
+                                                        </div>
+
+                                                        <p className="text-sm font-bold text-red-600">
+                                                            支付暂不可用
+                                                        </p>
+
+                                                        <p className="max-h-16 overflow-y-auto break-all text-[11px] leading-relaxed text-gray-500">
+                                                            {qrcodeError ||
+                                                                "支付服务暂时关闭，请稍后再试"}
+                                                        </p>
 
                                                         <button
                                                             type="button"
                                                             onClick={() =>
-                                                                setQrcodeRetry((value) => value + 1)
+                                                                setQrcodeRetry(
+                                                                    (value) => value + 1,
+                                                                )
                                                             }
-                                                            className="rounded-full bg-black px-4 py-2 text-xs text-white"
+                                                            className="mt-1 rounded-full bg-black px-4 py-2 text-xs text-white"
                                                         >
-                                                            重新获取
+                                                            刷新支付状态
                                                         </button>
                                                     </div>
                                                 ) : qrcode ? (
                                                     <Image
+                                                        key={paymentVersion ?? "qrcode"}
                                                         src={qrcode}
                                                         alt="微信支付收款二维码"
                                                         width={180}
@@ -717,14 +910,19 @@ export default function OrderPaymentDialog({
                                             </div>
 
                                             {/* 扫描动画 */}
-                                            <div
-                                                className="
-                                                    neopuff-scan absolute
-                                                    left-0 right-0 h-[2px]
-                                                    bg-[#0B101A]/60
-                                                    shadow-[0_0_12px_rgba(0,0,0,0.25)]
-                                                "
-                                            />
+                                            {qrcode &&
+                                                !paymentPaused &&
+                                                !qrcodeLoading &&
+                                                !qrcodeError && (
+                                                    <div
+                                                        className="
+                neopuff-scan absolute
+                left-0 right-0 h-[2px]
+                bg-[#0B101A]/60
+                shadow-[0_0_12px_rgba(0,0,0,0.25)]
+            "
+                                                    />
+                                                )}
                                         </div>
                                     </div>
 
@@ -736,6 +934,45 @@ export default function OrderPaymentDialog({
                                         微信支付
                                     </p>
                                 </div>
+
+                                {paymentPaused && (
+                                    <div
+                                        role="alert"
+                                        className="
+            mt-4 rounded-2xl
+            border border-red-100
+            bg-red-50 p-4
+        "
+                                    >
+                                        <div className="flex items-start gap-2">
+                                            <ShieldCheck
+                                                size={20}
+                                                className="shrink-0 text-red-500"
+                                            />
+
+                                            <div>
+                                                <p className="text-sm font-bold text-red-600">
+                                                    当前无法收款
+                                                </p>
+
+                                                <p className="mt-2 text-xs leading-relaxed text-red-500">
+                                                    {qrcodeError ||
+                                                        "请等待支付服务恢复"}
+                                                </p>
+
+                                                <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
+                                                    您的订单仍然保留，无需重复下单。
+                                                    请勿使用之前保存的收款二维码继续付款。
+                                                </p>
+
+                                                <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
+                                                    如果您已经完成付款，
+                                                    可以继续提交付款凭证。
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* 支付提示 */}
                                 <div className="mt-5 rounded-2xl bg-[#F5F5F5] px-4 py-3">
@@ -751,7 +988,7 @@ export default function OrderPaymentDialog({
                                             </p>
 
                                             <p className="mt-1 text-[11px] leading-relaxed text-gray-500">
-                                                完成支付后，请保留付款截图及交易流水号，并在下一步填写收货信息。
+                                                完成支付后，请保留付款成功详情截图，并在下一步填写收货信息及上传付款凭证。
                                             </p>
                                         </div>
                                     </div>
@@ -1016,35 +1253,6 @@ export default function OrderPaymentDialog({
                                         </span>
                                     </div>
 
-                                    {/* 交易流水号 */}
-                                    <label className="block">
-                                        <span className={labelClass}>
-                                            支付平台交易流水号
-
-                                            <span className="text-red-500">
-                                                *
-                                            </span>
-                                        </span>
-
-                                        <input
-                                            value={transactionNo}
-                                            onChange={(e) =>
-                                                setTransactionNo(
-                                                    e.target.value,
-                                                )
-                                            }
-                                            disabled={busy}
-                                            maxLength={200}
-                                            autoComplete="off"
-                                            placeholder="请输入支付平台交易流水号"
-                                            className={inputClass}
-                                        />
-
-                                        <p className="mt-2 text-[11px] leading-relaxed text-gray-400">
-                                            请在支付平台账单详情中查看交易流水号。
-                                        </p>
-                                    </label>
-
                                     {/* 上传付款截图 */}
                                     <div className="mt-5">
                                         <p className={labelClass}>
@@ -1166,7 +1374,8 @@ export default function OrderPaymentDialog({
                                             </button>
                                         )}
                                     </div>
-
+                                    {/* 付款凭证示例 */}
+                                    <PaymentProofExample />
                                     {/* 截图要求 */}
                                     <div className="mt-4 rounded-2xl bg-[#F5F5F5] p-4">
                                         <p className="text-xs font-semibold">
@@ -1251,7 +1460,9 @@ export default function OrderPaymentDialog({
                                 </>
                             ) : step === "checkout" ? (
                                 <>
-                                    我已支付，下一步
+                                    {paymentPaused
+                                        ? "已付款？提交付款凭证"
+                                        : "我已支付，下一步"}
 
                                     <ArrowRight size={17} />
                                 </>

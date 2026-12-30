@@ -111,18 +111,16 @@ export interface ReceiverInfo {
 // 付款凭证提交结果
 
 // 提交付款凭证及收货信息
+// 提交付款凭证及收货信息
 export const submitPaymentProofApi = async (
     orderId: string,
     paymentProof: File,
-    transactionNo: string,
     receiver: ReceiverInfo,
 ) => {
     const formData = new FormData();
 
-    // 付款信息
+    // 付款截图
     formData.append("paymentProof", paymentProof);
-
-    formData.append("transactionNo", transactionNo.trim());
 
     // 收货信息
     formData.append("receiverName", receiver.receiverName.trim());
@@ -176,12 +174,20 @@ export const deleteOrderApi = async (id: string) => {
 
     return result;
 };
+
 export interface PaymentQrcodeResponse {
     success: boolean;
+
     paymentMethod: "WECHAT";
+
     orderNo: string;
+
     payableAmount: string;
+
     currency: string;
+
+    version: number;
+
     qrcode: string;
 }
 
@@ -192,6 +198,8 @@ export const getPaymentQrcodeApi = (orderId: string) => {
             method: "GET",
             auth: true,
             loading: false,
+            showError: false,
+            timeout: 3000,
         },
     );
 };
