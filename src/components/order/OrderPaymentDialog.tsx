@@ -34,7 +34,13 @@ import { cn } from "@/lib/utils";
 import {
     getPaymentQrcodeApi,
 } from "@/api/order";
-import { getPaymentStatusApi } from "@/api/payment";
+import {
+    getPaymentStatusApi,
+    type PaymentMethod,
+    type PaymentChannelStatus,
+} from "@/api/payment";
+
+import PaymentMethodSelector from "./PaymentMethodSelector";
 
 type PaymentOrder = {
     id: string;
@@ -54,6 +60,23 @@ export default function OrderPaymentDialog({
     onClose,
     onSuccess,
 }: OrderPaymentDialogProps) {
+
+    const [paymentMethod, setPaymentMethod] =
+        useState<PaymentMethod>("WECHAT");
+
+    const [channels, setChannels] =
+        useState<PaymentChannelStatus[]>([]);
+
+    const paymentName =
+        paymentMethod === "WECHAT" ? "微信支付" : "支付宝";
+
+    const paymentApp =
+        paymentMethod === "WECHAT" ? "微信" : "支付宝";
+
+    const paymentRequest = useRef<AbortController | null>(null);
+
+    const hasSelectedMethod = useRef(false);
+
     const [qrcode, setQrcode] = useState("");
     const [qrcodeLoading, setQrcodeLoading] = useState(true);
     const [qrcodeError, setQrcodeError] = useState("");
@@ -89,7 +112,6 @@ export default function OrderPaymentDialog({
     // 付款凭证
     // ======================================
 
-    const [transactionNo, setTransactionNo] = useState("");
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState("");
 
@@ -102,53 +124,102 @@ export default function OrderPaymentDialog({
         currency: order.currency,
     }).format(Number(order.payableAmount));
 
+
+    function changePaymentMethod(method: PaymentMethod) {
+        if (method === paymentMethod || busy) return;
+
+        hasSelectedMethod.current = true;
+
+        paymentRequest.current?.abort();
+
+        setQrcode("");
+        setPaymentVersion(null);
+        setQrcodeError("");
+        setQrcodeLoading(true);
+        setPaymentPaused(false);
+        setFile(null);
+        setError("");
+
+        setPaymentMethod(method);
+    }
+
     useEffect(() => {
         if (step !== "checkout") {
             setQrcode("");
             return;
         }
 
+        const controller = new AbortController();
+
+        paymentRequest.current = controller;
+
+        const signal = controller.signal;
+
         let active = true;
-
         let checking = false;
-
-        let currentVersion: number | null = null;
-
+        let currentKey = "";
         let currentQrcode = "";
 
-        // 清除旧二维码
+        function isActive() {
+            return active && !signal.aborted;
+        }
+
         function clearQrcode() {
+            currentKey = "";
             currentQrcode = "";
-            currentVersion = null;
 
             setQrcode("");
             setPaymentVersion(null);
         }
 
-        // ======================================
-        // 检查商城支付状态
-        // ======================================
-
         async function checkPayment() {
-            if (!active || checking) return;
+            if (!isActive() || checking) return;
 
             checking = true;
 
             try {
-                const status =
-                    await getPaymentStatusApi();
+                const status = await getPaymentStatusApi(signal);
 
-                if (!active) return;
+                if (!isActive()) return;
 
-                // 后台紧急停止收款
-                if (!status.enabled) {
+                if (!Array.isArray(status.channels)) {
+                    throw new Error("支付渠道配置暂不可用");
+                }
+
+                setChannels(status.channels);
+
+                const channel = status.channels.find(
+                    (item) => item.paymentMethod === paymentMethod,
+                );
+
+                if (
+                    !status.globalEnabled ||
+                    !channel?.enabled
+                ) {
                     clearQrcode();
+
+                    const available = status.channels.find(
+                        (item) => item.enabled,
+                    );
+
+                    // 首次进入时，如果默认微信不可用，
+                    // 自动选择已开启的支付渠道。
+                    if (
+                        status.globalEnabled &&
+                        available &&
+                        !hasSelectedMethod.current
+                    ) {
+                        controller.abort();
+                        setPaymentMethod(available.paymentMethod);
+                        return;
+                    }
 
                     setPaymentPaused(true);
 
                     setQrcodeError(
+                        channel?.suspendReason ||
                         status.suspendReason ||
-                        "支付服务暂时关闭，请稍后再试",
+                        "当前支付渠道暂不可用，请切换其他方式",
                     );
 
                     return;
@@ -156,108 +227,77 @@ export default function OrderPaymentDialog({
 
                 setPaymentPaused(false);
 
-                // 支付配置没有变化
-                // 不重复下载二维码
-                if (
-                    currentVersion === status.version &&
-                    currentQrcode
-                ) {
+                const key =
+                    `${paymentMethod}:${status.globalVersion}:${channel.version}`;
+
+                if (currentKey === key && currentQrcode) {
                     setQrcodeError("");
                     return;
                 }
 
-                // 配置发生变化
-                // 先清除旧二维码
                 clearQrcode();
-
                 setQrcodeLoading(true);
-
                 setQrcodeError("");
 
-                // 获取最新收款二维码
-                const result =
-                    await getPaymentQrcodeApi(
-                        order.id,
-                    );
+                const result = await getPaymentQrcodeApi(
+                    order.id,
+                    paymentMethod,
+                    signal,
+                );
 
-                if (!active) return;
+                if (!isActive()) return;
 
                 if (
                     !result.success ||
-                    !result.qrcode
-                ) {
-                    throw new Error(
-                        "获取支付二维码失败",
-                    );
-                }
-
-                // 校验订单归属信息和金额
-                if (
+                    !result.qrcode ||
+                    result.paymentMethod !== paymentMethod ||
                     result.orderNo !== order.orderNo ||
                     Number(result.payableAmount) !==
-                    Number(order.payableAmount) ||
+                        Number(order.payableAmount) ||
                     result.currency !== order.currency
                 ) {
-                    throw new Error(
-                        "订单信息已变化，请刷新订单",
-                    );
-                }
-
-                // 防止读取二维码期间
-                // 管理员修改了支付配置
-                if (
-                    result.version !== status.version
-                ) {
-                    throw new Error(
-                        "支付配置已更新，正在重新获取",
-                    );
-                }
-
-                // 显示前再次检查支付状态
-                const latest =
-                    await getPaymentStatusApi();
-
-                if (!active) return;
-
-                if (!latest.enabled) {
-                    clearQrcode();
-
-                    setPaymentPaused(true);
-
-                    setQrcodeError(
-                        latest.suspendReason ||
-                        "支付服务已暂停",
-                    );
-
-                    return;
+                    throw new Error("支付信息校验失败，请重新获取");
                 }
 
                 if (
-                    latest.version !== result.version
+                    result.version !== channel.version ||
+                    result.globalVersion !== status.globalVersion
                 ) {
-                    throw new Error(
-                        "支付配置已更新，正在重新获取",
-                    );
+                    throw new Error("支付配置已更新，请重新获取");
                 }
 
-                currentVersion = result.version;
+                const latest = await getPaymentStatusApi(signal);
 
+                if (!isActive()) return;
+
+                setChannels(latest.channels);
+
+                const latestChannel = latest.channels.find(
+                    (item) => item.paymentMethod === paymentMethod,
+                );
+
+                if (
+                    !latest.globalEnabled ||
+                    !latestChannel?.enabled ||
+                    latestChannel.version !== result.version ||
+                    latest.globalVersion !== result.globalVersion
+                ) {
+                    throw new Error("支付状态已变化，请重新获取");
+                }
+
+                currentKey = key;
                 currentQrcode = result.qrcode;
 
                 setPaymentVersion(result.version);
-
                 setQrcode(result.qrcode);
-
                 setQrcodeError("");
-
                 setPaymentPaused(false);
+
             } catch (error) {
-                if (!active) return;
+                if (!isActive()) return;
 
-                // 网络异常或支付配置异常
-                // 不继续显示之前的二维码
                 clearQrcode();
-
+                setChannels([]);
                 setPaymentPaused(true);
 
                 setQrcodeError(
@@ -265,59 +305,48 @@ export default function OrderPaymentDialog({
                         ? error.message
                         : "支付服务暂不可用，请稍后再试",
                 );
+
             } finally {
                 checking = false;
 
-                if (active) {
+                if (isActive()) {
                     setQrcodeLoading(false);
                 }
             }
         }
 
-        // 初始化
         clearQrcode();
 
         setQrcodeLoading(true);
-
         setQrcodeError("");
-
-        setPaymentPaused(false);
 
         void checkPayment();
 
-        // 每 3 秒检查一次支付状态
         const timer = window.setInterval(() => {
             void checkPayment();
         }, 3000);
 
-        // 浏览器重新获得焦点
         function handleFocus() {
             void checkPayment();
         }
 
-        // 用户切换回商城页面
         function handleVisibility() {
-            if (
-                document.visibilityState === "visible"
-            ) {
+            if (document.visibilityState === "visible") {
                 void checkPayment();
             }
         }
 
-        window.addEventListener(
-            "focus",
-            handleFocus,
-        );
+        window.addEventListener("focus", handleFocus);
 
         document.addEventListener(
             "visibilitychange",
             handleVisibility,
         );
 
-        // 关闭弹窗或进入付款凭证页面时
-        // 停止轮询
         return () => {
             active = false;
+
+            controller.abort();
 
             window.clearInterval(timer);
 
@@ -330,6 +359,10 @@ export default function OrderPaymentDialog({
                 "visibilitychange",
                 handleVisibility,
             );
+
+            if (paymentRequest.current === controller) {
+                paymentRequest.current = null;
+            }
         };
     }, [
         order.id,
@@ -338,6 +371,7 @@ export default function OrderPaymentDialog({
         order.currency,
         step,
         qrcodeRetry,
+        paymentMethod,
     ]);
 
     // ======================================
@@ -832,6 +866,14 @@ export default function OrderPaymentDialog({
                                     </button>
                                 </div>
 
+
+                                <PaymentMethodSelector
+                                    value={paymentMethod}
+                                    channels={channels}
+                                    disabled={busy}
+                                    onChange={changePaymentMethod}
+                                />
+
                                 {/* 二维码区域 */}
                                 <div className="mt-6 flex flex-col items-center">
                                     <div
@@ -898,9 +940,9 @@ export default function OrderPaymentDialog({
                                                     </div>
                                                 ) : qrcode ? (
                                                     <Image
-                                                        key={paymentVersion ?? "qrcode"}
+                                                        key={`${paymentMethod}-${paymentVersion ?? "qrcode"}`}
                                                         src={qrcode}
-                                                        alt="微信支付收款二维码"
+                                                        alt={`${paymentName}收款二维码`}
                                                         width={180}
                                                         height={180}
                                                         unoptimized
@@ -931,7 +973,7 @@ export default function OrderPaymentDialog({
                                     </p>
 
                                     <p className="mt-1 text-center text-[11px] text-gray-400">
-                                        微信支付
+                                        {paymentName}
                                     </p>
                                 </div>
 
@@ -1375,7 +1417,7 @@ export default function OrderPaymentDialog({
                                         )}
                                     </div>
                                     {/* 付款凭证示例 */}
-                                    <PaymentProofExample />
+                                    <PaymentProofExample method={paymentMethod} />
                                     {/* 截图要求 */}
                                     <div className="mt-4 rounded-2xl bg-[#F5F5F5] p-4">
                                         <p className="text-xs font-semibold">

@@ -1,3 +1,4 @@
+import type { PaymentMethod } from "@/api/payment";
 import { request } from "@/lib/request";
 
 import type {
@@ -178,7 +179,7 @@ export const deleteOrderApi = async (id: string) => {
 export interface PaymentQrcodeResponse {
     success: boolean;
 
-    paymentMethod: "WECHAT";
+    paymentMethod: PaymentMethod;
 
     orderNo: string;
 
@@ -188,18 +189,25 @@ export interface PaymentQrcodeResponse {
 
     version: number;
 
+    globalVersion: number;
+
     qrcode: string;
 }
 
-export const getPaymentQrcodeApi = (orderId: string) => {
+export const getPaymentQrcodeApi = (
+    orderId: string,
+    method: PaymentMethod = "WECHAT",
+    signal?: AbortSignal,
+) => {
     return request<PaymentQrcodeResponse>(
-        `/orders/${encodeURIComponent(orderId)}/payment-qrcode`,
+        `/orders/${encodeURIComponent(orderId)}/payment-qrcode?method=${method}`,
         {
             method: "GET",
             auth: true,
             loading: false,
             showError: false,
             timeout: 3000,
+            signal,
         },
     );
 };
