@@ -96,6 +96,7 @@ export default function CartPage() {
         items: cart.items.map(item => ({
           productId: String(item.id),
           quantity: item.quantity,
+          flavor: item.attributes?.[1]?.trim() || undefined,
         })),
       });
       const amount = Number(result.payableAmount);
