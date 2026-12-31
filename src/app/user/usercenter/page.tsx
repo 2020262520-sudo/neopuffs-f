@@ -624,10 +624,13 @@ const UserCenter = () => {
                     02. 用户信息卡片
                 ============================== */}
 
-                <motion.section
+                <motion.div
                     variants={itemVariants}
                     className="
                         relative
+                        cursor-pointer
+                        hover:border-[#AAAAAA]
+                        transition-colors duration-300
                         flex items-center
                         gap-4 sm:gap-6
                         p-5 sm:p-7
@@ -725,10 +728,11 @@ const UserCenter = () => {
 
                     {/* 个人设置 */}
                     <Link
-                        href="/user/settings"
-                        aria-label="个人资料设置"
+                        href="/user/profile"
+                        aria-label="进入个人中心"
                         className="
                             group
+                            after:absolute after:inset-0 after:z-10
                             shrink-0
                             flex items-center justify-center
                             w-10 h-10
@@ -750,7 +754,7 @@ const UserCenter = () => {
                             "
                         />
                     </Link>
-                </motion.section>
+                </motion.div>
 
                 {/* ==============================
                     03. 黑曜石会员卡
