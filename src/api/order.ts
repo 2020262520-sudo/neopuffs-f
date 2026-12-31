@@ -211,3 +211,34 @@ export const getPaymentQrcodeApi = (
         },
     );
 };
+
+// 最新物流动态
+export interface OrderLogisticsResponse {
+    status: "success" | "empty" | "unavailable";
+
+    latest: {
+        time: string;
+        description: string;
+    } | null;
+
+    queriedAt: string;
+
+    stale: boolean;
+}
+
+export const getOrderLogisticsApi = (
+    orderId: string,
+    signal?: AbortSignal,
+) => {
+    return request<OrderLogisticsResponse>(
+        `/orders/${encodeURIComponent(orderId)}/logistics`,
+        {
+            method: "GET",
+            auth: true,
+            loading: false,
+            showError: false,
+            timeout: 15000,
+            signal,
+        },
+    );
+};
