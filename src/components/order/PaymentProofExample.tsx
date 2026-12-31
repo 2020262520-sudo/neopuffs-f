@@ -22,7 +22,7 @@ export default function PaymentProofExample({
                             ? "/images/payment/wechat-pay.svg"
                             : "/images/payment/alipay.svg"
                     }
-                    alt={isWechat ? "微信支付" : "支付宝"}
+                    alt={isWechat ? "微信支付 长按识别" : "支付宝"}
                     width={24}
                     height={24}
                     unoptimized

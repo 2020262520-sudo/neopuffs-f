@@ -1,9 +1,5 @@
-import React from 'react'
+import { redirect } from "next/navigation";
 
-const Page = () => {
-    return (
-        <div>Login</div>
-    )
+export default function Page() {
+    redirect("/user/usercenter");
 }
-
-export default Page

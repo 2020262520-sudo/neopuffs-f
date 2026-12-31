@@ -55,3 +55,32 @@ export function loginApi(data: LoginParams) {
         loading: true,
     });
 }
+
+// 获取个人信息
+export function getProfileApi() {
+    return request<UserInfo>("/users/me", {
+        method: "GET",
+        loading: false,
+    });
+}
+
+// 修改用户名
+export function updateUsernameApi(username: string) {
+    return request<UserInfo>("/users/me/username", {
+        method: "PATCH",
+        body: { username },
+        successMessage: "用户名修改成功",
+    });
+}
+
+// 修改密码
+export function changePasswordApi(
+    oldPassword: string,
+    newPassword: string,
+) {
+    return request<{ message: string }>("/users/me/password", {
+        method: "PATCH",
+        body: { oldPassword, newPassword },
+        successMessage: "密码修改成功，请重新登录",
+    });
+}

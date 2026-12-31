@@ -49,7 +49,18 @@ const Login = () => {
                 `登录成功，欢迎回来，${result.user.username}！`
             );
 
-            router.replace("/");
+            const next = new URLSearchParams(
+                window.location.search,
+            ).get("next");
+
+            const safeNext =
+                next &&
+                /^\/user\/(usercenter|profile|orders)(\/|\?|$)/.test(next) &&
+                !next.includes("\\\\");
+
+            router.replace(
+                safeNext ? next! : "/user/usercenter",
+            );
             router.refresh();
 
         } catch (error) {

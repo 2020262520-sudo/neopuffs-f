@@ -1249,6 +1249,38 @@ const UserCenter = () => {
                     </div>
                 </motion.section>
 
+                
+                <motion.section
+                    variants={itemVariants}
+                    className="mt-5 rounded-[24px] border border-[#E8E8E8] bg-white p-5 sm:p-7"
+                >
+                    <p className="text-[10px] tracking-[3px] text-[#999999]">
+                        ACCOUNT SETTINGS
+                    </p>
+
+                    <h3 className="mt-2 text-xl font-black">
+                        个人中心
+                    </h3>
+
+                    <Link
+                        href="/user/profile"
+                        className="mt-5 flex items-center gap-4 rounded-2xl bg-[#F3F2F2] p-4 transition-colors hover:bg-gray-200"
+                    >
+                        <ShieldCheck size={26} strokeWidth={1.5} />
+
+                        <div className="flex-1">
+                            <p className="text-sm font-semibold">
+                                账户与安全
+                            </p>
+                            <p className="mt-1 text-xs text-[#808080]">
+                                修改用户名、修改密码、退出登录
+                            </p>
+                        </div>
+
+                        <ArrowUpRight size={18} />
+                    </Link>
+                </motion.section>
+
                 {/* ==============================
                     05. 品牌底部装饰
                 ============================== */}

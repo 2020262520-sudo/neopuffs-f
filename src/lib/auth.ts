@@ -66,4 +66,23 @@ export function clearAuth() {
 
     localStorage.removeItem(AUTH_KEY);
     sessionStorage.removeItem(AUTH_KEY);
+    window.dispatchEvent(new Event("neopuff-auth-change"));
+}
+
+
+export function updateUserInfo(user: LoginResponse["user"]) {
+    const auth = getAuth();
+
+    if (!auth || auth.user.id !== user.id) return;
+
+    const storage = localStorage.getItem(AUTH_KEY)
+        ? localStorage
+        : sessionStorage;
+
+    storage.setItem(
+        AUTH_KEY,
+        JSON.stringify({ ...auth, user }),
+    );
+
+    window.dispatchEvent(new Event("neopuff-auth-change"));
 }
