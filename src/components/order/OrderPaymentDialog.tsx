@@ -602,6 +602,8 @@ export default function OrderPaymentDialog({
 
                     receiverPhone: receiverPhone.trim(),
 
+                    receiverRegion: receiverRegion.trim(),
+
                     receiverAddress: [
                         receiverRegion.trim(),
                         receiverAddress.trim(),
@@ -1127,6 +1129,7 @@ export default function OrderPaymentDialog({
 
                                     
                                         <AddressSelector
+                                            disabled={busy}
                                             value={{
                                                 receiverName,
                                                 receiverPhone,

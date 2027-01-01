@@ -105,6 +105,7 @@ export interface PaymentProofResponse {
 export interface ReceiverInfo {
     receiverName: string;
     receiverPhone: string;
+    receiverRegion?: string;
     receiverAddress: string;
     remark?: string;
 }
@@ -129,6 +130,11 @@ export const submitPaymentProofApi = async (
     formData.append("receiverPhone", receiver.receiverPhone.trim());
 
     formData.append("receiverAddress", receiver.receiverAddress.trim());
+
+    formData.append(
+        "receiverRegion",
+        receiver.receiverRegion?.trim() ?? "",
+    );
 
     formData.append("remark", receiver.remark?.trim() ?? "");
 
