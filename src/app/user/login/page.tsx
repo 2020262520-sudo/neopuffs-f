@@ -44,23 +44,28 @@ const Login = () => {
 
             saveAuth(result, remember);
 
-            // 登录成功提示
-            toast.success(
-                `登录成功，欢迎回来，${result.user.username}！`
-            );
-
             const next = new URLSearchParams(
-                window.location.search,
+                window.location.search
             ).get("next");
 
-            const safeNext =
-                next &&
-                /^\/user\/(usercenter|profile|orders)(\/|\?|$)/.test(next) &&
-                !next.includes("\\\\");
+            let target = "/user/usercenter";
 
-            router.replace(
-                safeNext ? next! : "/user/usercenter",
-            );
+            if (next && next.startsWith("/") && !next.startsWith("//")) {
+                try {
+                    const url = new URL(next, window.location.origin);
+
+                    if (
+                        url.origin === window.location.origin &&
+                        !["/user/login", "/user/register"].includes(url.pathname)
+                    ) {
+                        target = url.pathname + url.search + url.hash;
+                    }
+                } catch {
+                    // 使用默认个人中心
+                }
+            }
+
+            router.replace(target);
             router.refresh();
 
         } catch (error) {

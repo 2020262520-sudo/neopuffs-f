@@ -1,3 +1,5 @@
+let redirectingToLogin = false;
+
 interface RequestOptions extends Omit<RequestInit, "body"> {
     body?: unknown;
     loading?: boolean;
@@ -133,7 +135,31 @@ export async function request<T = any>(
 
         // 登录状态失效
         if (response.status === 401 && authModule) {
+            const currentToken = authModule.getAccessToken();
+
+            // 避免旧请求清除刚刚更新的登录状态
+            if (currentToken && currentToken !== token) {
+                throw new Error("登录状态已更新，请重试");
+            }
+
             authModule.clearAuth();
+
+            if (
+                !redirectingToLogin &&
+                !["/user/login", "/user/register"].includes(
+                    window.location.pathname
+                )
+            ) {
+                redirectingToLogin = true;
+
+                const next =
+                    window.location.pathname +
+                    window.location.search;
+
+                window.location.replace(
+                    "/user/login?next=" + encodeURIComponent(next)
+                );
+            }
 
             throw new Error("登录状态已失效，请重新登录");
         }

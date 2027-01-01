@@ -173,6 +173,14 @@ export default function ProfilePage() {
 
     return (
         <main className="min-h-screen bg-[#F3F2F2] text-[#0B101A]">
+            <a
+                href="/user/addresses"
+                className="mx-auto my-4 flex w-full max-w-2xl items-center justify-between rounded-2xl border border-gray-200 bg-white p-5 text-sm font-semibold"
+            >
+                <span>收货地址管理</span>
+                <span className="text-gray-400">›</span>
+            </a>
+
             <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-14">
 
                 <Link

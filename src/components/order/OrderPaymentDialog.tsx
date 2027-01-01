@@ -1,6 +1,7 @@
 
 "use client";
 import PaymentProofExample from "./PaymentProofExample";
+import AddressSelector from "./AddressSelector";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import Image from "next/image";
@@ -1124,7 +1125,23 @@ export default function OrderPaymentDialog({
                                         </span>
                                     </div>
 
-                                    <div className="space-y-4">
+                                    
+                                        <AddressSelector
+                                            value={{
+                                                receiverName,
+                                                receiverPhone,
+                                                receiverRegion,
+                                                receiverAddress,
+                                            }}
+                                            onSelect={address => {
+                                                setReceiverName(address.receiverName);
+                                                setReceiverPhone(address.receiverPhone);
+                                                setReceiverRegion(address.receiverRegion);
+                                                setReceiverAddress(address.receiverAddress);
+                                            }}
+                                        />
+
+<div className="space-y-4">
                                         {/* 收货人 */}
                                         <label className="block">
                                             <span className={labelClass}>
