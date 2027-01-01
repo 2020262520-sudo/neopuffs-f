@@ -1,6 +1,6 @@
 import { Product } from "@/types/product.types";
 import { getProductById } from "@/utils/product";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import { usePathname, useSearchParams } from "next/navigation";
 import React from "react";
 

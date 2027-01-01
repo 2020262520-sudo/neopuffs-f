@@ -1,3 +1,4 @@
+import SiteConfigProvider from "@/components/common/SiteConfigProvider";
 
 import type { Metadata, Viewport } from "next";
 import "@/styles/globals.css";
@@ -28,6 +29,7 @@ export default function RootLayout({
     return (
         <html lang="en">
             <body className={satoshi.className}>
+                <SiteConfigProvider>
                 <LayoutSwitch>
                     {children}
 
@@ -35,6 +37,7 @@ export default function RootLayout({
                 </LayoutSwitch>
 
                 <GlobalFeedback />
+                </SiteConfigProvider>
             </body>
         </html>
     );

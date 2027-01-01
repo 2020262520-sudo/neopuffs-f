@@ -1,8 +1,9 @@
+import SiteHeroBackground from "@/components/common/SiteHeroBackground";
 import AnimatedCounter from "@/components/ui/AnimatedCounter";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { integralCF } from "@/styles/fonts";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import Link from "next/link";
 import React from "react";
 import * as motion from "framer-motion/client";
@@ -90,12 +91,8 @@ const Header = () => {
             </div>
           </motion.div>
         </section>
-        <motion.section
-          initial={{ y: "100px", opacity: 0, rotate: 10 }}
-          whileInView={{ y: "0", opacity: 1, rotate: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 2.3, duration: 0.8 }}
-          className="relative md:px-4 min-h-[448px] md:min-h-[428px] bg-cover bg-top xl:bg-[center_top_-2.4rem] bg-no-repeat bg-[url('/images/icon.png')] md:bg-[url('/images/icon.png')] "
+        <SiteHeroBackground
+          className="site-hero-background relative md:px-4 min-h-[448px] md:min-h-[428px] bg-cover bg-top bg-no-repeat"
         >
           <Image
             unoptimized={true}
@@ -115,7 +112,7 @@ const Header = () => {
             alt="small star"
             className="absolute left-7 md:left-0 top-36 sm:top-64 md:top-44 lg:top-56 max-w-11 max-h-11 md:max-w-14 md:max-h-14 animate-[spin_3s_infinite]"
           />
-        </motion.section>
+        </SiteHeroBackground>
       </div>
     </header>
   );

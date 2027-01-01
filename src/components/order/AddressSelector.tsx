@@ -1,5 +1,7 @@
 "use client";
 
+import DeleteConfirm from "@/components/common/DeleteConfirm";
+
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Circle, Trash2, Info } from "lucide-react";
 
@@ -43,6 +45,8 @@ export default function AddressSelector({
     const [items, setItems] = useState<UserAddress[]>([]);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
+    const [pendingDelete, setPendingDelete] =
+        useState<UserAddress | null>(null);
     const [notice, setNotice] = useState("");
     const [error, setError] = useState("");
 
@@ -107,9 +111,7 @@ export default function AddressSelector({
     async function remove(address: UserAddress) {
         if (busy || disabled) return;
 
-        if (!window.confirm(
-            `确定删除 ${address.receiverName} 的收货地址？`
-        )) return;
+
 
         setBusy(true);
         setError("");
@@ -147,6 +149,7 @@ export default function AddressSelector({
             }
 
             setNotice("收货地址已删除");
+            setPendingDelete(null);
         } catch (e) {
             setError(
                 e instanceof Error
@@ -160,6 +163,16 @@ export default function AddressSelector({
 
     return (
         <div className="mb-4 space-y-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+            <DeleteConfirm
+                open={Boolean(pendingDelete)}
+                busy={busy}
+                description={`确定删除 ${pendingDelete?.receiverName || ""} 的收货地址吗？`}
+                onCancel={() => setPendingDelete(null)}
+                onConfirm={() => {
+                    if (pendingDelete) void remove(pendingDelete);
+                }}
+            />
+
             <div className="flex items-center justify-between">
                 <strong className="text-sm">
                     我的地址簿
@@ -238,7 +251,7 @@ export default function AddressSelector({
                                     <button
                                         type="button"
                                         disabled={busy || disabled}
-                                        onClick={() => remove(item)}
+                                        onClick={() => setPendingDelete(item)}
                                         className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-red-500 disabled:opacity-40"
                                     >
                                         <Trash2 size={13} />

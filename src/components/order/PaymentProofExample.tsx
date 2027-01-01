@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import { useRef } from "react";
 import type { PaymentMethod } from "@/api/payment";
 

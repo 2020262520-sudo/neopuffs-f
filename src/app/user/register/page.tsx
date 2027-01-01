@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { registerApi } from "@/api/user";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import { motion } from "framer-motion";
 import { integralCF } from "@/styles/fonts";
 import { cn } from "@/lib/utils";

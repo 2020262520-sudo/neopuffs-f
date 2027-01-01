@@ -8,7 +8,7 @@ import {
     useRef,
 } from "react";
 
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import * as Dialog from "@radix-ui/react-dialog";
 import OrderPaymentDialog from "@/components/order/OrderPaymentDialog";
 import { integralCF } from "@/styles/fonts";

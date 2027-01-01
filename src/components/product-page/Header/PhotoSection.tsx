@@ -1,7 +1,7 @@
 "use client";
 
 import { Product } from "@/types/product.types";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import React, { useState } from "react";
 
 const isVideo = (url: string) => url.match(/\.(mp4|webm|ogg)$/i);

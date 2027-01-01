@@ -1,3 +1,4 @@
+import SiteLogo from "@/components/common/SiteLogo";
 import { cn } from "@/lib/utils";
 import { integralCF } from "@/styles/fonts";
 import React from "react";
@@ -5,7 +6,7 @@ import { PaymentBadge, SocialNetworks } from "./footer.types";
 import { FaFacebookF, FaGithub, FaInstagram, FaTwitter } from "react-icons/fa";
 import Link from "next/link";
 import LinksSection from "./LinksSection";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import NewsLetterSection from "./NewsLetterSection";
 import LayoutSpacing from "./LayoutSpacing";
 
@@ -74,7 +75,7 @@ const Footer = () => {
                   "text-[28px] lg:text-[32px] mb-6",
                 ])}
               >
-                NeoPuffOne
+                <SiteLogo footer />
               </h1>
               <p className="text-black/60 text-sm mb-9">
                 Neopuff团队严格质检,每单都有我们质检标签。

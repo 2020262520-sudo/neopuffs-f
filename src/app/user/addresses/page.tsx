@@ -1,5 +1,7 @@
 "use client";
 
+import DeleteConfirm from "@/components/common/DeleteConfirm";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -33,6 +35,8 @@ export default function AddressesPage() {
     const [items, setItems] = useState<UserAddress[]>([]);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
+    const [pendingDelete, setPendingDelete] =
+        useState<UserAddress | null>(null);
     const [error, setError] = useState("");
     const [editing, setEditing] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
@@ -98,6 +102,19 @@ export default function AddressesPage() {
 
     return (
         <main className="mx-auto min-h-screen max-w-2xl px-4 py-8">
+            <DeleteConfirm
+                open={Boolean(pendingDelete)}
+                busy={busy}
+                onCancel={() => setPendingDelete(null)}
+                onConfirm={() => {
+                    if (!pendingDelete) return;
+                    void run(async () => {
+                        await deleteAddress(pendingDelete.id);
+                        setPendingDelete(null);
+                    });
+                }}
+            />
+
             <Link
                 href="/user/profile"
                 className="mb-6 inline-flex items-center gap-2 text-sm text-gray-500"
@@ -179,11 +196,7 @@ export default function AddressesPage() {
                             <button
                                 disabled={busy}
                                 className="flex items-center gap-1 text-red-500"
-                                onClick={() => {
-                                    if (window.confirm("确定删除此地址？")) {
-                                        void run(() => deleteAddress(item.id));
-                                    }
-                                }}
+                                onClick={() => setPendingDelete(item)}
                             >
                                 <Trash2 size={14} /> 删除
                             </button>

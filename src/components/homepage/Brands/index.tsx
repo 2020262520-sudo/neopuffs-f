@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import React from "react";
 
 const brandsData: { id: string; srcUrl: string }[] = [

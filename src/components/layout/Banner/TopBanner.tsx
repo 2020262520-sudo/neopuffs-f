@@ -1,11 +1,17 @@
+"use client";
+
+import { useSiteConfig } from "@/components/common/SiteConfigProvider";
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import Link from "next/link";
 import React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 const TopBanner = () => {
+  const { noticeEnabled, noticeText } = useSiteConfig();
+
+  if (!noticeEnabled) return null;
   return (
     <Dialog.Root>
       {/* 打开按钮 */}
@@ -49,7 +55,7 @@ const TopBanner = () => {
       <div className="bg-black text-white text-center py-2 px-2 sm:px-4 xl:px-0">
         <div className="relative max-w-frame mx-auto">
           <p className="text-xs sm:text-sm">
-            当前国家限制 无法使用完整服务 请直接购买.{" "}
+            {noticeText}{" "}
             <Dialog.Trigger asChild>
               <Link href="#" className="underline font-medium">
                 联系客服

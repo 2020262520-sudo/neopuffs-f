@@ -1,3 +1,4 @@
+import SiteLogo from "@/components/common/SiteLogo";
 import React from "react";
 import {
   Sheet,
@@ -7,7 +8,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { integralCF } from "@/styles/fonts";
@@ -37,7 +38,7 @@ const ResTopNavbar = ({ data }: { data: NavMenu }) => {
           <SheetTitle asChild>
             <SheetClose asChild>
               <Link href="/" className={cn([integralCF.className, "text-2xl"])}>
-                NeoPuffOne
+                <SiteLogo />
               </Link>
             </SheetClose>
           </SheetTitle>

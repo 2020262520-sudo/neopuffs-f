@@ -2,7 +2,7 @@
 
 import { useAppSelector } from "@/lib/hooks/redux";
 import { RootState } from "@/lib/store";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import Link from "next/link";
 import React from "react";
 

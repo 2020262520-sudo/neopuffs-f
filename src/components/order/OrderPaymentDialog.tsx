@@ -4,7 +4,7 @@ import PaymentProofExample from "./PaymentProofExample";
 import AddressSelector from "./AddressSelector";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 
 import {
     ArrowLeft,

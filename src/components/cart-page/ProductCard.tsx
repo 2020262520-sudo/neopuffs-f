@@ -2,7 +2,7 @@
 
 import React from "react";
 import { PiTrashFill } from "react-icons/pi";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import Link from "next/link";
 import CartCounter from "@/components/ui/CartCounter";
 import { Button } from "../ui/button";

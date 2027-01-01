@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginApi } from "@/api/user";
 import { saveAuth } from "@/lib/auth";
-import Image from "next/image";
+import Image from "@/components/common/SiteImage";
 import { motion } from "framer-motion";
 import { integralCF } from "@/styles/fonts";
 import { cn } from "@/lib/utils";
