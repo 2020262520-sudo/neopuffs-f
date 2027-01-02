@@ -21,10 +21,12 @@ import { TbBasketExclamation } from "react-icons/tb";
 import OrderPaymentDialog from "@/components/order/OrderPaymentDialog";
 
 import type { RootState } from "@/lib/store";
-import { useAppSelector } from "@/lib/hooks/redux";
+import { clearPurchasedItems } from "@/lib/features/carts/cartsSlice";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks/redux";
 
 export default function CartPage() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const requestLock = useRef(false);
   const orderCartKey = useRef("");
   const [orderId, setOrderId] = useState("");
@@ -75,7 +77,12 @@ export default function CartPage() {
   // 创建订单成功后才打开结算弹窗
   async function handleCheckout() {
     if (requestLock.current || !cart?.items.length) return;
-    const cartKey = JSON.stringify(cart.items);
+    const purchasedItems = cart.items.map(item => ({
+      ...item,
+      attributes: [...item.attributes],
+    }));
+
+    const cartKey = JSON.stringify(purchasedItems);
     setCheckoutError("");
     if (orderId && orderCartKey.current === cartKey) {
       requestLock.current = true;
@@ -93,7 +100,7 @@ export default function CartPage() {
     try {
       // 只传递创建订单所需的商品字段
       const result = await createOrderApi({
-        items: cart.items.map(item => ({
+        items: purchasedItems.map(item => ({
           productId: String(item.id),
           quantity: item.quantity,
           flavor: item.attributes?.[1]?.trim() || undefined,
@@ -104,11 +111,12 @@ export default function CartPage() {
         result.payableAmount == null || !Number.isFinite(amount) || amount < 0) {
         throw new Error("创建订单接口返回的数据不完整或状态异常");
       }
+      dispatch(clearPurchasedItems(purchasedItems));
       window.dispatchEvent(new Event("order-count-updated"));
       setOrderId(result.id);
       setOrderNo(result.orderNo);
       setOrderAmount(amount);
-      orderCartKey.current = cartKey;
+      orderCartKey.current = "";
       setOrderCurrency(result.currency ?? "CNY");
       setCheckoutOpen(true);
     } catch (error) {

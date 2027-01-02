@@ -8,6 +8,7 @@ import {
     useRef,
 } from "react";
 
+import { useOrderCounts } from "@/lib/hooks/useOrderCounts";
 import Image from "@/components/common/SiteImage";
 import * as Dialog from "@radix-ui/react-dialog";
 import OrderPaymentDialog from "@/components/order/OrderPaymentDialog";
@@ -871,6 +872,26 @@ function OrdersContent() {
 
     const [paymentOrder, setPaymentOrder] = useState<Order | null>(null);
     const [ready, setReady] = useState(false);
+
+    const counts = useOrderCounts(ready);
+
+    const tabCounts: Record<string, number> = {
+        ALL: counts
+            ? counts.unpaid +
+              counts.tobeverified +
+              counts.pending +
+              counts.shipping +
+              counts.completed +
+              counts.cancelled
+            : 0,
+        UNPAID: counts?.unpaid ?? 0,
+        TOBEVERIFIED: counts?.tobeverified ?? 0,
+        PENDING: counts?.pending ?? 0,
+        SHIPPING: counts?.shipping ?? 0,
+        COMPLETED: counts?.completed ?? 0,
+        CANCELLED: counts?.cancelled ?? 0,
+    };
+
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
@@ -1374,6 +1395,9 @@ function OrdersContent() {
                                         }
                                     `}>
                                         {tab.label}
+    <span className="ml-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700">
+        {counts ? (tabCounts[tab.value] ?? 0) : "—"}
+    </span>
                                     </span>
                                 </button>
                             );

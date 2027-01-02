@@ -60,6 +60,56 @@ export const cartsSlice = createSlice({
     // `createSlice` will infer the state type from the `initialState` argument
     initialState,
     reducers: {
+        clearPurchasedItems: (
+            state,
+            action: PayloadAction<CartItem[]>,
+        ) => {
+            if (!state.cart) return;
+
+            for (const purchased of action.payload) {
+                const current = state.cart.items.find(
+                    item =>
+                        item.id === purchased.id &&
+                        compareArrays(item.attributes, purchased.attributes)
+                );
+
+                if (!current) continue;
+
+                current.quantity = Math.max(
+                    0,
+                    current.quantity - purchased.quantity
+                );
+            }
+
+            state.cart.items = state.cart.items.filter(
+                item => item.quantity > 0
+            );
+
+            state.cart.totalQuantities = state.cart.items.reduce(
+                (sum, item) => sum + item.quantity,
+                0
+            );
+
+            state.totalPrice = state.cart.items.reduce(
+                (sum, item) => sum + item.price * item.quantity,
+                0
+            );
+
+            state.adjustedTotalPrice = state.cart.items.reduce(
+                (sum, item) =>
+                    sum + calcAdjustedTotalPrice(item.price, item),
+                0
+            );
+
+            if (!state.cart.items.length) {
+                state.cart = null;
+                state.totalPrice = 0;
+                state.adjustedTotalPrice = 0;
+            }
+
+            state.action = "delete";
+        },
+
         addToCart: (state, action: PayloadAction<CartItem>) => {
             // if cart is empty then add
             if (state.cart === null) {
@@ -209,6 +259,6 @@ export const cartsSlice = createSlice({
     },
 });
 
-export const { addToCart, removeCartItem, remove } = cartsSlice.actions;
+export const { addToCart, removeCartItem, remove, clearPurchasedItems } = cartsSlice.actions;
 
 export default cartsSlice.reducer;
