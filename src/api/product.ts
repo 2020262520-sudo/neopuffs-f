@@ -3,6 +3,14 @@ import { request } from "@/lib/request";
 export type ProductCategory = "ALL" | "01" | "02" | "03";
 
 export interface Product {
+    brandId?: string | null;
+    brand?: {
+        id: string;
+        name: string;
+        nameEn?: string | null;
+        logoUrl?: string | null;
+        enabled: boolean;
+    } | null;
     id: string;
     title: string;
     description: string;
@@ -72,4 +80,66 @@ export const getProductDetailApi = (id: string) => {
         auth: false,
         loading: false,
     });
+};
+
+
+export interface CatalogFilter {
+    brandId?: string;
+    title?: string;
+}
+
+// 分类 + 品牌 + 商品名称联合搜索
+export const searchCatalogProductsApi = async (
+    category: ProductCategory,
+    filter: CatalogFilter = {},
+    signal?: AbortSignal
+): Promise<Product[]> => {
+    const query: Record<string, unknown> = {};
+
+    if (category !== "ALL") {
+        query.state = categoryStateMap[category];
+    }
+
+    if (filter.brandId) {
+        query.brandId = filter.brandId;
+    }
+
+    if (filter.title?.trim()) {
+        query.title = filter.title.trim();
+    }
+
+    const result: Product[] = [];
+    const pageSize = 100;
+
+    for (let page = 0; ; page++) {
+        const start = page * pageSize;
+
+        const data = await request<Product[]>("/product", {
+            method: "GET",
+            auth: false,
+            loading: false,
+            showError: false,
+            signal,
+            params: {
+                range: JSON.stringify([
+                    start,
+                    start + pageSize - 1
+                ]),
+                sort: JSON.stringify(["id", "ASC"]),
+                filter: JSON.stringify(query),
+            },
+        });
+
+        if (!Array.isArray(data)) {
+            throw new Error("商品接口返回格式错误");
+        }
+
+        result.push(...data);
+
+        if (data.length < pageSize) {
+            break;
+        }
+    }
+
+    return result;
 };

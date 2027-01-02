@@ -7,9 +7,12 @@ import BreadcrumbShop from "@/components/shop-page/BreadcrumbShop";
 import ProductCard from "@/components/common/ProductCard";
 import ShopBanner from "@/components/shop-page/ShopBanner";
 import ShopCategories from "@/components/shop-page/ShopCategories";
+import ProductBrandFilter from "@/components/shop-page/ProductBrandFilter";
+
 
 import {
-    getProductsByCategoryApi,
+    searchCatalogProductsApi,
+    type CatalogFilter,
     type ProductCategory,
 } from "@/api/product";
 
@@ -21,6 +24,11 @@ export default function ShopPage() {
     // 当前选中的分类
     const [activeCategory, setActiveCategory] =
         useState<ProductCategory>("ALL");
+
+    // 品牌及商品名称筛选
+    const [catalogFilter, setCatalogFilter] =
+        useState<CatalogFilter>({});
+
 
     // 商品列表
     const [allProducts, setAllProducts] =
@@ -38,6 +46,7 @@ export default function ShopPage() {
     // 分类切换时重新请求接口
     useEffect(() => {
         let cancelled = false;
+        const controller = new AbortController();
 
         const loadProducts = async () => {
             setLoading(true);
@@ -46,8 +55,10 @@ export default function ShopPage() {
 
             try {
                 const result =
-                    await getProductsByCategoryApi(
-                        activeCategory
+                    await searchCatalogProductsApi(
+                        activeCategory,
+                        catalogFilter,
+                        controller.signal
                     );
 
                 if (!cancelled) {
@@ -72,8 +83,9 @@ export default function ShopPage() {
 
         return () => {
             cancelled = true;
+            controller.abort();
         };
-    }, [activeCategory, refreshKey]);
+    }, [activeCategory, refreshKey, catalogFilter]);
 
     // 分类切换
     const handleCategoryChange = (
@@ -160,6 +172,16 @@ export default function ShopPage() {
                         </div>
 
                         <div className="
+                            flex shrink-0 flex-col
+                            items-end gap-2
+                            sm:flex-row sm:items-center
+                        ">
+                            <ProductBrandFilter
+                                value={catalogFilter}
+                                onChange={setCatalogFilter}
+                            />
+
+                            <div className="
                             shrink-0
                             rounded-full
                             border border-black/10
@@ -175,7 +197,49 @@ export default function ShopPage() {
                                     : allProducts.length
                             } ITEMS
                         </div>
+                        </div>
                     </div>
+
+                    {(catalogFilter.brandId || catalogFilter.title) && (
+                        <div className="
+                            mb-4 flex flex-wrap items-center
+                            gap-2 rounded-2xl bg-white
+                            px-4 py-3 text-xs
+                        ">
+                            <span className="font-semibold">
+                                当前筛选
+                            </span>
+
+                            {catalogFilter.brandId && (
+                                <span className="
+                                    rounded-full bg-[#F3F2F2]
+                                    px-3 py-1.5
+                                ">
+                                    已选择品牌
+                                </span>
+                            )}
+
+                            {catalogFilter.title && (
+                                <span className="
+                                    rounded-full bg-[#F3F2F2]
+                                    px-3 py-1.5
+                                ">
+                                    {catalogFilter.title}
+                                </span>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={() => setCatalogFilter({})}
+                                className="
+                                    ml-auto text-[#808080]
+                                    underline
+                                "
+                            >
+                                清除筛选
+                            </button>
+                        </div>
+                    )}
 
                     {/* 分隔线 */}
                     <div className="
@@ -328,7 +392,9 @@ export default function ShopPage() {
                                     text-lg
                                     font-bold
                                 ">
-                                    暂无产品
+                                    {catalogFilter.brandId || catalogFilter.title
+                                        ? "暂无匹配商品"
+                                        : "暂无产品"}
                                 </p>
                             </div>
                         )
