@@ -143,3 +143,48 @@ export const searchCatalogProductsApi = async (
 
     return result;
 };
+
+
+export interface CatalogPage {
+    items: Product[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+}
+
+export const getCatalogPageApi = (
+    category: ProductCategory,
+    filter: CatalogFilter = {},
+    page = 1,
+    limit = 12,
+    signal?: AbortSignal
+): Promise<CatalogPage> => {
+    const params: Record<string, string | number> = {
+        page,
+        limit,
+    };
+
+    if (category !== "ALL") {
+        params.state = categoryStateMap[category];
+    }
+
+    if (filter.brandId) {
+        params.brandId = filter.brandId;
+    }
+
+    const keyword = filter.title?.trim() || "";
+
+    if (Array.from(keyword).length >= 2) {
+        params.keyword = keyword;
+    }
+
+    return request<CatalogPage>("/product/catalog", {
+        method: "GET",
+        auth: false,
+        loading: false,
+        showError: false,
+        signal,
+        params,
+    });
+};
