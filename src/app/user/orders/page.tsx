@@ -11,6 +11,7 @@ import {
 import { useOrderCounts } from "@/lib/hooks/useOrderCounts";
 import Image from "@/components/common/SiteImage";
 import * as Dialog from "@radix-ui/react-dialog";
+import AfterSaleButton from "@/components/order/AfterSaleButton";
 import OrderPaymentDialog from "@/components/order/OrderPaymentDialog";
 import { integralCF } from "@/styles/fonts";
 
@@ -793,6 +794,7 @@ function OrderCard({
                         <Trash2 size={14} /> 删除订单
                     </motion.button>
                 )}
+                <AfterSaleButton order={order} />
                 {order.status === "UNPAID" ? (
                     <motion.button type="button"
                         whileTap={reduceMotion ? {} : { scale: 0.95 }}
