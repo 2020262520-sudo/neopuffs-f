@@ -1,5 +1,6 @@
 "use client";
 
+import EvidenceUploader from "./EvidenceUploader";
 import { useState, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Headphones, X } from "lucide-react";
@@ -31,6 +32,8 @@ export default function AfterSaleButton({
     const [reason, setReason] = useState("");
     const [description, setDescription] = useState("");
     const [notice, setNotice] = useState("");
+    const [files, setFiles] = useState<File[]>([]);
+    const [progress, setProgress] = useState(0);
     const lock = useRef(false);
 
     const eligible =
@@ -83,7 +86,7 @@ export default function AfterSaleButton({
     }
 
     async function submit() {
-        if (lock.current || !reason || !description.trim()) return;
+        if (lock.current || !reason || !description.trim() || !files.length) return;
 
         lock.current = true;
         setBusy(true);
@@ -94,6 +97,8 @@ export default function AfterSaleButton({
                 order.id,
                 reason,
                 description.trim(),
+                files,
+                setProgress,
             );
 
             setInfo(previous => ({
@@ -107,6 +112,8 @@ export default function AfterSaleButton({
             }));
 
             setDescription("");
+            setFiles([]);
+            setProgress(0);
             setNotice("售后申请已提交，请等待管理员处理");
         } catch (e) {
             setError(
@@ -220,17 +227,44 @@ export default function AfterSaleButton({
                                     {description.length}/500
                                 </p>
 
+                                <EvidenceUploader
+                                    files={files}
+                                    onChange={setFiles}
+                                    disabled={busy}
+                                />
+
+                                {busy && (
+                                    <div className="space-y-2">
+                                        <div className="flex justify-between text-xs text-gray-500">
+                                            <span>
+                                                {progress === 100
+                                                    ? "正在处理凭证..."
+                                                    : "正在上传凭证..."}
+                                            </span>
+                                            <span>{progress}%</span>
+                                        </div>
+
+                                        <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                                            <div
+                                                className="h-full rounded-full bg-black transition-all"
+                                                style={{ width: `${progress}%` }}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+
                                 <button
                                     type="button"
                                     disabled={
                                         busy ||
                                         !reason ||
-                                        !description.trim()
+                                        !description.trim() ||
+                                        !files.length
                                     }
                                     onClick={() => void submit()}
                                     className="w-full rounded-full bg-black py-3 text-sm font-semibold text-white disabled:opacity-40"
                                 >
-                                    {busy ? "提交中..." : "提交售后申请"}
+                                    {busy ? "提交中..." : !files.length ? "请先上传售后凭证" : "提交售后申请"}
                                 </button>
                             </div>
                         )}
