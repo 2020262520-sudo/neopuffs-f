@@ -75,6 +75,7 @@ const tabs: {
         { label: "待发货", value: "PENDING" },
         { label: "待收货", value: "SHIPPING" },
         { label: "已完成", value: "COMPLETED" },
+        { label: "售后", value: "AFTERSALE" },
         { label: "已取消", value: "CANCELLED" },
     ];
 
@@ -884,8 +885,9 @@ function OrdersContent() {
               counts.pending +
               counts.shipping +
               counts.completed +
-              counts.cancelled
+              counts.cancelled + (counts.afterSale ?? 0)
             : 0,
+        AFTERSALE: counts?.afterSale ?? 0,
         UNPAID: counts?.unpaid ?? 0,
         TOBEVERIFIED: counts?.tobeverified ?? 0,
         PENDING: counts?.pending ?? 0,
@@ -944,9 +946,12 @@ function OrdersContent() {
         setTotal(0);
 
         getOrdersApi({
-            status: activeStatus === "ALL"
-                ? undefined
-                : activeStatus,
+            status: activeStatus === "ALL" || activeStatus === "AFTERSALE"
+                    ? undefined
+                    : activeStatus,
+                afterSale: activeStatus === "AFTERSALE"
+                    ? "ACTIVE"
+                    : undefined,
             page: 1,
             limit: PAGE_SIZE,
         })
@@ -1002,6 +1007,25 @@ function OrdersContent() {
         );
     };
 
+    useEffect(() => {
+        const onAfterSaleCreated = () => {
+            changeStatus("AFTERSALE");
+            setRefreshKey(value => value + 1);
+        };
+
+        window.addEventListener(
+            "after-sale-created",
+            onAfterSaleCreated
+        );
+
+        return () => {
+            window.removeEventListener(
+                "after-sale-created",
+                onAfterSaleCreated
+            );
+        };
+    });
+
     // 分页加载
     const loadMore = async () => {
         if (
@@ -1023,9 +1047,12 @@ function OrdersContent() {
             const nextPage = page + 1;
 
             const result = await getOrdersApi({
-                status: activeStatus === "ALL"
+                status: activeStatus === "ALL" || activeStatus === "AFTERSALE"
                     ? undefined
                     : activeStatus,
+                afterSale: activeStatus === "AFTERSALE"
+                    ? "ACTIVE"
+                    : undefined,
                 page: nextPage,
                 limit: PAGE_SIZE,
             });

@@ -115,6 +115,17 @@ export default function AfterSaleButton({
             setFiles([]);
             setProgress(0);
             setNotice("售后申请已提交，请等待管理员处理");
+
+            setOpen(false);
+
+            window.dispatchEvent(
+                new Event("order-count-updated")
+            );
+
+            window.dispatchEvent(
+                new Event("after-sale-created")
+            );
+
         } catch (e) {
             setError(
                 e instanceof Error ? e.message : "售后提交失败"
@@ -137,9 +148,11 @@ export default function AfterSaleButton({
                 className="inline-flex items-center gap-1 rounded-full border border-gray-300 px-4 py-2.5 text-xs font-medium hover:border-black"
             >
                 <Headphones size={14} />
-                {info?.pending || !eligible
-                    ? "售后记录"
-                    : "申请售后"}
+                {order.afterSalePending || info?.pending
+                    ? "售后进度"
+                    : !eligible
+                        ? "售后记录"
+                        : "申请售后"}
             </button>
 
             <Dialog.Root

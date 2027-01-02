@@ -16,6 +16,10 @@ export const getOrdersApi = (params: OrderQuery = {}) => {
     query.set("page", String(params.page ?? 1));
     query.set("limit", String(params.limit ?? 10));
 
+    if (params.afterSale) {
+        query.set("afterSale", params.afterSale);
+    }
+
     if (params.status) {
         query.set("status", params.status);
     }

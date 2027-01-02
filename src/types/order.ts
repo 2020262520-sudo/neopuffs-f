@@ -6,7 +6,7 @@ export type OrderStatus =
     | "COMPLETED"
     | "CANCELLED";
 
-export type OrderFilter = "ALL" | OrderStatus;
+export type OrderFilter = "ALL" | "AFTERSALE" | OrderStatus;
 // 创建订单商品参数
 export interface CreateOrderItem {
     productId: string;
@@ -36,6 +36,7 @@ export interface Order {
     orderNo: string;
     userId: string;
     status: OrderStatus;
+    afterSalePending?: boolean;
 
     totalAmount: string | number;
     discountAmount: string | number;
@@ -65,6 +66,7 @@ export interface Order {
 
 export interface OrderQuery {
     status?: OrderStatus;
+    afterSale?: "ACTIVE";
     page?: number;
     limit?: number;
 }
@@ -77,6 +79,7 @@ export interface OrderListResponse {
 }
 
 export interface OrderCount {
+    afterSale: number;
     unpaid: number;
     tobeverified: number;
     pending: number;
